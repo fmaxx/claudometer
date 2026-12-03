@@ -57,6 +57,15 @@ struct TrustScoreService: Sendable {
     private func fetch(_ url: URL, timeout: TimeInterval) async throws -> Data {
         var request = URLRequest(url: url, timeoutInterval: timeout)
         request.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        do {
+            return try await perform(request)
+        } catch let error as URLError where error.code == .timedOut {
+            try Task.checkCancellation()
+            return try await perform(request)
+        }
+    }
+
+    private func perform(_ request: URLRequest) async throws -> Data {
         let (data, response) = try await session.data(for: request)
         guard let response = response as? HTTPURLResponse else {
             throw ServiceError.invalidResponse
